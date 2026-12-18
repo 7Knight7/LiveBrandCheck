@@ -682,12 +682,16 @@ def _db_problem(err):
 @app.get("/api/health")
 def health():
     try:
-        accounts.ensure_demo_accounts(get_store(), auth.hash_password)
-        brands.ensure()
-        brands.give_demo_accounts_all_brands()
+        return _health()
     except Exception as err:  # noqa: BLE001 - report the reason instead of a bare 500
         print(f"health check failed: {err!r}", file=sys.stderr)
-        return JSONResponse({"ok": False, "storage": storage_mode(), "problem": _db_problem(err)}, status_code=503)
+        return JSONResponse({"ok": False, "problem": _db_problem(err)}, status_code=503)
+
+
+def _health():
+    accounts.ensure_demo_accounts(get_store(), auth.hash_password)
+    brands.ensure()
+    brands.give_demo_accounts_all_brands()
     return {"ok": True, "storage": storage_mode(), "today": date.today().isoformat(),
             "login_configured": bool(os.environ.get("LBC_PASSWORD_HASH")) or not auth.password_required(),
             "password_required": auth.password_required() and accounts.mode() == "password", "auth_mode": accounts.mode(),
