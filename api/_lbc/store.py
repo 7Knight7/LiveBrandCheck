@@ -168,7 +168,9 @@ class LocalStore:
 class SupabaseStore:
     def __init__(self, url, key):
         self.base = url.rstrip("/") + "/rest/v1/lbc_items"
-        self.h = {"apikey": key, "Authorization": f"Bearer {key}", "Content-Type": "application/json"}
+        self.h = {"apikey": key, "Content-Type": "application/json"}
+        if key.startswith("eyJ"):  # legacy service_role key (a JWT); new sb_secret_ keys go in the apikey header only
+            self.h["Authorization"] = f"Bearer {key}"
         self.client = httpx.Client(timeout=10.0)
         if not self.list("meta") and not self.list("brand"):  # an empty database (not one whose first brand was removed)
             self.reset()

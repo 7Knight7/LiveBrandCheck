@@ -148,7 +148,7 @@ Inside the app, open **Chrome extension** in the sidebar. It has a download butt
    |---|---|
    | `LBC_SESSION_SECRET` | Required. A long random value, e.g. the output of `python -c "import secrets; print(secrets.token_hex(32))"` |
    | `SUPABASE_URL` | Required. From Supabase: Project settings → API |
-   | `SUPABASE_SERVICE_ROLE_KEY` | Required. From the same page. Keep it secret |
+   | `SUPABASE_SERVICE_ROLE_KEY` | Required. The **secret key** (`sb_secret_…`, Project settings → API Keys; the legacy `service_role` key also works). Keep it secret |
    | `LBC_AUTH_MODE` | `accounts` for personal accounts with passwords (leave unset for role picking) |
    | `LBC_SETUP_CODE` | Recommended with accounts: a private code that protects the first-time `/setup` page |
    | `LBC_DEMO_ACCOUNTS` | `0` to switch the demo accounts off (do this for real use) |
