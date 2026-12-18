@@ -668,7 +668,7 @@ def _db_problem(err):
     import httpx
     if isinstance(err, httpx.HTTPStatusError):
         code = err.response.status_code
-        hint = {401: "key rejected (check SUPABASE_SERVICE_ROLE_KEY)", 403: "key rejected (check SUPABASE_SERVICE_ROLE_KEY)",
+        hint = {401: "key rejected (check SUPABASE_SERVICE_ROLE_KEY)", 403: "no permission on the table (run supabase.sql again, incl. the grant line) or wrong key",
                 404: "table missing (run supabase.sql)", 402: "free-plan limit reached",
                 503: "database paused or restarting (restore it in Supabase)", 540: "database paused (restore it in Supabase)"}
         return f"database answered {code}: {hint.get(code, 'unexpected error')}"
