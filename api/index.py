@@ -663,11 +663,31 @@ def post_brand_fit(content, images, findings, meta, post=None, learned=()):
     return brandfit.brand_fit(meta, texts, [i.model_dump() for i in images], findings, others, learned)
 
 
+def _db_problem(err):
+    """A short, secret-free reason the database call failed, for /api/health and the hourly check."""
+    import httpx
+    if isinstance(err, httpx.HTTPStatusError):
+        code = err.response.status_code
+        hint = {401: "key rejected (check SUPABASE_SERVICE_ROLE_KEY)", 403: "key rejected (check SUPABASE_SERVICE_ROLE_KEY)",
+                404: "table missing (run supabase.sql)", 402: "free-plan limit reached",
+                503: "database paused or restarting (restore it in Supabase)", 540: "database paused (restore it in Supabase)"}
+        return f"database answered {code}: {hint.get(code, 'unexpected error')}"
+    if isinstance(err, (httpx.ConnectError, httpx.ConnectTimeout)):
+        return "database unreachable: project paused, deleted or SUPABASE_URL wrong"
+    if isinstance(err, httpx.TimeoutException):
+        return "database too slow (timed out)"
+    return f"server error: {type(err).__name__}"
+
+
 @app.get("/api/health")
 def health():
-    accounts.ensure_demo_accounts(get_store(), auth.hash_password)
-    brands.ensure()
-    brands.give_demo_accounts_all_brands()
+    try:
+        accounts.ensure_demo_accounts(get_store(), auth.hash_password)
+        brands.ensure()
+        brands.give_demo_accounts_all_brands()
+    except Exception as err:  # noqa: BLE001 - report the reason instead of a bare 500
+        print(f"health check failed: {err!r}", file=sys.stderr)
+        return JSONResponse({"ok": False, "storage": storage_mode(), "problem": _db_problem(err)}, status_code=503)
     return {"ok": True, "storage": storage_mode(), "today": date.today().isoformat(),
             "login_configured": bool(os.environ.get("LBC_PASSWORD_HASH")) or not auth.password_required(),
             "password_required": auth.password_required() and accounts.mode() == "password", "auth_mode": accounts.mode(),

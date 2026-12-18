@@ -16,6 +16,10 @@ jobs:
     steps:
       - name: Check /api/health
         run: |
-          body=$(curl -fsS --max-time 30 https://live-brand-check.vercel.app/api/health)
-          echo "$body"
-          echo "$body" | grep -q '"ok":true'
+          code=$(curl -sS --max-time 30 -o body.txt -w "%{http_code}" https://live-brand-check.vercel.app/api/health || echo 000)
+          echo "HTTP $code"
+          cat body.txt 2>/dev/null; echo
+          if [ "$code" != "200" ] || ! grep -q '"ok":true' body.txt; then
+            echo "::error::Live site health check failed (HTTP $code). See the reason printed above."
+            exit 1
+          fi
